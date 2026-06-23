@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Modern Audio Player with Playlist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@700&family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-neon: #00f2ff;
+            --dim-teal: #00666c;
+            --bg-pure-black: #000000;
+            --glass-bg: rgba(0, 20, 20, 0.95);
+            --text-color: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Orbitron', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-pure-black);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            background: rgba(0, 242, 255, 0.05);
+            border-radius: 50%;
+            filter: blur(100px);
+            top: 10%;
+            left: 10%;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            background: rgba(0, 102, 108, 0.1);
+            border-radius: 50%;
+            filter: blur(100px);
+            bottom: 10%;
+            right: 10%;
+            pointer-events: none;
+        }
+
+        .player-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 2px solid var(--primary-neon);
+            border-top: 4px solid var(--primary-neon);
+            border-radius: 28px;
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            max-height: 100vh;
+            padding: 25px 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 25px rgba(0, 242, 255, 0.15);
+            color: var(--text-color);
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .upper-section {
+            height: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-bottom: 15px;
+        }
+
+        .playlist-section {
+            height: 50%;
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid rgba(0, 242, 255, 0.2);
+            padding-top: 15px;
+            overflow: hidden;
+        }
+
+        .track-info {
+            text-align: center;
+            margin-top: auto;
+            margin-bottom: auto;
+        }
+
+        .track-art {
+            width: 120px;
+            height: 120px;
+            background-image: url('https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=300&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 242, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 102, 108, 0.6);
+            animation: rotate 20s linear infinite;
+            animation-play-state: paused;
+            transition: border-color 0.3s;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .track-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--primary-neon);
+            text-shadow: 0 0 8px rgba(0, 242, 255, 0.4);
+        }
+
+        .track-artist {
+            font-size: 0.8rem;
+            opacity: 0.65;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .progress-container {
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        .progress-bar-wrapper {
+            background: rgba(0, 102, 108, 0.25);
+            height: 6px;
+            width: 100%;
+            border-radius: 10px;
+            cursor: pointer;
+            position: relative;
+            margin-bottom: 8px;
+            border: 1px solid rgba(0, 242, 255, 0.05);
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--dim-teal), var(--primary-neon));
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            box-shadow: 0 0 12px var(--primary-neon);
+            position: relative;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            right: -3px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary-neon);
+        }
+
+        .time-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            opacity: 0.7;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 35px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 1.35rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0.75;
+        }
+
+        .btn:hover, .btn:active {
+            opacity: 1;
+            color: var(--primary-neon);
+            text-shadow: 0 0 10px var(--primary-neon);
+        }
+
+        .btn-play-pause {
+            background: transparent;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.4rem;
+            border: 2px solid var(--primary-neon);
+            opacity: 1;
+            box-shadow: 0 0 12px rgba(0, 242, 255, 0.15);
+        }
+
+        .btn-play-pause:hover, .btn-play-pause:active {
+            background: var(--primary-neon);
+            color: #000000;
+            box-shadow: 0 0 25px var(--primary-neon);
+        }
+
+        .playlist-header {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--primary-neon);
+            flex-shrink: 0;
+        }
+
+        .playlist {
+            list-style: none;
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .playlist::-webkit-scrollbar {
+            width: 4px;
+        }
+        .playlist-section .playlist::-webkit-scrollbar-thumb {
+            background: var(--dim-teal);
+            border-radius: 10px;
+        }
+
+        .playlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 6px;
+            background: rgba(0, 102, 108, 0.08);
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(0, 242, 255, 0.03);
+        }
+
+        .playlist-item:active {
+            background: rgba(0, 242, 255, 0.05);
+        }
+
+        .playlist-item.active {
+            background: rgba(0, 242, 255, 0.08);
+            border: 1px solid var(--primary-neon);
+            border-left: 4px solid var(--primary-neon);
+            font-weight: 600;
+        }
+
+        .playlist-item .song-details {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bangla-text {
+            font-family: 'Hind Siliguri', sans-serif;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="player-container">
+        <audio id="main-audio" src="" preload="auto"></audio>
+
+        <div class="upper-section">
+            <div class="track-info">
+                <div class="track-art" id="track-art"></div>
+                <div class="track-name" id="track-name">Song Title</div>
+                <div class="track-artist" id="track-artist">Artist Name</div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar-wrapper" id="progress-wrapper">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <div class="time-info">
+                    <span id="current-time">0:00</span>
+                    <span id="total-duration">0:00</span>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="btn-prev"><i class="fas fa-step-backward"></i></button>
+                <button class="btn btn-play-pause" id="btn-play-pause"><i class="fas fa-play" id="play-icon"></i></button>
+                <button class="btn" id="btn-next"><i class="fas fa-step-forward"></i></button>
+            </div>
+        </div>
+
+        <div class="playlist-section">
+            <div class="playlist-header">
+                <span><i class="fas fa-list"></i> Play Queue</span>
+                <span style="font-size: 0.8rem; opacity: 0.7;" id="queue-count">0 Songs</span>
+            </div>
+            <ul class="playlist" id="playlist">
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const trackList = [
+            {
+                name: "আল্লাহু আল্লাহু",
+                artist: "আরবি গজল"
+                path: "file:///android_asset/Artugul_400_kb.mp3",
+                art: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=300&auto=format&fit=crop"
+            },
+            {
+                name: "হে রাসুল তুমায়",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/he_rasul.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "নাবিউন নাবিউন",
+                artist: "আরবি গজল",
+                path: "file:///android_asset/nabiun.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "দেখা দাও রাসুলুল্লাহ",
+                artist: "আরবি গজল",
+                path: "file:///android_asset/dekha_daw.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "নামাজকে বলনা কাজ আছে",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/namazke_bolona.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "কত জানাজার পরেছি  নামাজ",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/koto_janajar.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "আমারও ছিল সব একদিন",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/amaro_chilo.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "ডেকেলও রাসুল আল্লাহ",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/dekelao_rasul.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "ক্ষমা করে দাও মাফ করে দাও",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/khoma_koredaw.mp3",
+                art: "https://images.unsplash.com/photo-147022অই5620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "একদিন যেতে হবে অনেক দূরে",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/ekdin_jetehobe.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "ওই খুটিহীন নীল আকাশ ভুবন মাজে",
+                artist: "বাংলা গজল",
+                path: "file:///android_asset/oi_khutihin.mp3",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "Coming Soon",
+                artist: "Coming Soon",
+                path: "file:///android_asset/",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },           {
+                name: "Coming Soon",
+                artist: "Coming Soon",
+                path: "file:///android_asset/",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },
+            {
+                name: "Coming Soon",
+                artist: "Coming Soon",
+                path: "file:///android_asset/",
+                art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=300&auto=format&fit=crop"
+            },
+            {
+                name: "Coming Soon",
+                artist: "Coming Soon",
+                path: "file:///android_asset/",
+                art: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=300&auto=format&fit=crop"
+            }
+        ];
+
+        const audio = document.getElementById('main-audio');
+        const playPauseBtn = document.getElementById('btn-play-pause');
+        const playIcon = document.getElementById('play-icon');
+        const prevBtn = document.getElementById('btn-prev');
+        const nextBtn = document.getElementById('btn-next');
+        const progressBar = document.getElementById('progress-bar');
+        const progressWrapper = document.getElementById('progress-wrapper');
+        const currentTimeEl = document.getElementById('current-time');
+        const totalDurationEl = document.getElementById('total-duration');
+        const trackArt = document.getElementById('track-art');
+        const trackName = document.getElementById('track-name');
+        const trackArtist = document.getElementById('track-artist');
+        const playlistContainer = document.getElementById('playlist');
+        const queueCount = document.getElementById('queue-count');
+
+        let trackIndex = 0;
+        let isPlaying = false;
+
+        function initPlayer() {
+            loadTrack(trackIndex);
+            buildPlaylist();
+            audio.volume = 1.0; 
+        }
+
+        function isBangla(text) {
+            const banglaRegex = /[\u0980-\u09FF]/;
+            return banglaRegex.test(text);
+        }
+
+        function loadTrack(index) {
+            audio.src = trackList[index].path;
+            trackName.textContent = trackList[index].name;
+            trackArtist.textContent = trackList[index].artist;
+            trackArt.style.backgroundImage = `url('${trackList[index].art}')`;
+            
+            if(isBangla(trackList[index].name)) {
+                trackName.classList.add('bangla-text');
+            } else {
+                trackName.classList.remove('bangla-text');
+            }
+
+            updatePlaylistActiveState(index);
+        }
+
+        function buildPlaylist() {
+            playlistContainer.innerHTML = '';
+            queueCount.textContent = `${trackList.length} Songs`;
+            
+            trackList.forEach((track, index) => {
+                const li = document.createElement('li');
+                li.classList.add('playlist-item');
+                if(index === trackIndex) li.classList.add('active');
+                
+                const nameClass = isBangla(track.name) ? 'class="bangla-text"' : '';
+                const artistClass = isBangla(track.artist) ? 'class="bangla-text"' : '';
+
+                li.innerHTML = `
+                    <div class="song-details">
+                        <span ${nameClass}>${track.name}</span>
+                        <span ${artistClass} style="opacity:0.6; font-size:0.8rem;">${track.artist}</span>
+                    </div>
+                `;
+                
+                li.addEventListener('click', () => {
+                    trackIndex = index;
+                    loadTrack(trackIndex);
+                    playTrack();
+                });
+                
+                playlistContainer.appendChild(li);
+            });
+        }
+
+        function updatePlaylistActiveState(activeIndex) {
+            const items = playlistContainer.querySelectorAll('.playlist-item');
+            items.forEach((item, index) => {
+                if(index === activeIndex) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                pauseTrack();
+            } else {
+                playTrack();
+            }
+        }
+
+        function playTrack() {
+            isPlaying = true;
+            audio.play().catch(err => console.log("Playback interaction required"));
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            trackArt.style.animationPlayState = 'running';
+            trackArt.style.borderColor = 'var(--primary-neon)';
+        }
+
+        function pauseTrack() {
+            isPlaying = false;
+            audio.pause();
+            playIcon.classList.replace('fa-pause', 'fa-play');
+            trackArt.style.animationPlayState = 'paused';
+            trackArt.style.borderColor = 'rgba(0, 242, 255, 0.3)';
+        }
+
+        function nextTrack() {
+            trackIndex = (trackIndex + 1) % trackList.length;
+            loadTrack(trackIndex);
+            if(isPlaying) playTrack();
+        }
+
+        function prevTrack() {
+            trackIndex = (trackIndex - 1 + trackList.length) % trackList.length;
+            loadTrack(trackIndex);
+            if(isPlaying) playTrack();
+        }
+
+        function updateProgress(e) {
+            const { duration, currentTime } = e.srcElement;
+            if(duration) {
+                const progressPercent = (currentTime / duration) * 100;
+                progressBar.style.width = `${progressPercent}%`;
+                currentTimeEl.textContent = formatTime(currentTime);
+                totalDurationEl.textContent = formatTime(duration);
+            }
+        }
+
+        function formatTime(time) {
+            const mins = Math.floor(time / 60);
+            const secs = Math.floor(time % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function setProgress(e) {
+            const width = this.clientWidth;
+            const clickX = e.offsetX;
+            const duration = audio.duration;
+            if(duration) {
+                audio.currentTime = (clickX / width) * duration;
+            }
+        }
+
+        playPauseBtn.addEventListener('click', togglePlay);
+        nextBtn.addEventListener('click', nextTrack);
+        prevBtn.addEventListener('click', prevTrack);
+        audio.addEventListener('timeupdate', updateProgress);
+        audio.addEventListener('ended', nextTrack);
+        progressWrapper.addEventListener('click', setProgress);
+
+        window.onload = initPlayer;
+    </script>
+</body>
+</html>
